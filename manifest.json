@@ -1,0 +1,18 @@
+{
+  "name": "JARVIS Offline Assistant",
+  "short_name": "JARVIS",
+  "description": "Offline Voice Assistant PWA with local notes, tasks, reminders, and GitHub Pages support.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#050b14",
+  "theme_color": "#00f0ff",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
