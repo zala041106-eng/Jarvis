@@ -2,6 +2,8 @@ package com.sbzala.jarvis
 
 import android.content.Context
 import android.content.Intent
+import android.hardware.camera2.CameraManager
+import android.media.AudioManager
 import android.net.Uri
 import android.speech.tts.TextToSpeech
 import java.text.SimpleDateFormat
@@ -16,22 +18,44 @@ object CommandHandler {
             .trim()
 
         if (cmd.isEmpty()) {
-            speak(tts, "Yes, I am ready.")
-            onResult("Yes, I am ready.")
+            speak(tts, "Online and ready, sir.")
+            onResult("Online and ready, sir.")
             return
         }
 
+        // 1. Check User's Dynamic Custom Commands FIRST
+        val customMatch = CommandManager.getAll(context).firstOrNull {
+            cmd.contains(it.trigger.lowercase(Locale.getDefault()))
+        }
+        if (customMatch != null) {
+            val reply = performAction(context, customMatch, cmd)
+            speak(tts, reply)
+            onResult(reply)
+            return
+        }
+
+        // 2. Built-in Quick Protocols
         val instantReply: String? = when {
             cmd.contains("next reel") || cmd.contains("scroll up") || cmd.contains("swipe up") || cmd.contains("agali reel") -> {
-                val ok = JarvisAccessibilityService.instance?.scrollUp() ?: false
-                if (ok) "Scrolling to next reel." else "Please enable Accessibility permission first."
+                if (JarvisAccessibilityService.instance?.scrollUp() == true) "Scrolling up." else "Enable Accessibility first."
             }
             cmd.contains("previous reel") || cmd.contains("scroll down") || cmd.contains("swipe down") -> {
-                val ok = JarvisAccessibilityService.instance?.scrollDown() ?: false
-                if (ok) "Scrolling down." else "Please enable Accessibility permission first."
+                if (JarvisAccessibilityService.instance?.scrollDown() == true) "Scrolling down." else "Enable Accessibility first."
             }
-            cmd.startsWith("youtube ") || cmd.contains("search video on youtube") -> {
-                val topic = cmd.replace("search video on youtube", "").replace("youtube", "").trim()
+            cmd.contains("flashlight on") || cmd.contains("torch on") -> {
+                if (setFlashlight(context, true)) "Flashlight engaged." else "Torch unavailable."
+            }
+            cmd.contains("flashlight off") || cmd.contains("torch off") -> {
+                if (setFlashlight(context, false)) "Flashlight offline." else "Torch unavailable."
+            }
+            cmd.contains("volume up") || cmd.contains("avaj vadhare") -> {
+                adjustVolume(context, AudioManager.ADJUST_RAISE); "Volume increased."
+            }
+            cmd.contains("volume down") || cmd.contains("avaj ochho") -> {
+                adjustVolume(context, AudioManager.ADJUST_LOWER); "Volume lowered."
+            }
+            cmd.startsWith("youtube ") -> {
+                val topic = cmd.removePrefix("youtube ").trim()
                 openUrl(context, "https://www.youtube.com/results?search_query=${Uri.encode(topic)}")
                 "Searching YouTube for $topic"
             }
@@ -40,20 +64,20 @@ object CommandHandler {
                 openUrl(context, "https://www.google.com/search?q=${Uri.encode(q)}")
                 "Searching Google for $q"
             }
-            cmd.contains("open whatsapp") || cmd.contains("whatsapp kholo") || cmd == "whatsapp" -> {
-                val opened = openApp(context, "com.whatsapp") || openApp(context, "com.whatsapp.w4b")
-                if (opened) "Opening WhatsApp." else "WhatsApp is not installed on this phone."
+            cmd.contains("open whatsapp") || cmd == "whatsapp" -> {
+                if (openApp(context, "com.whatsapp") || openApp(context, "com.whatsapp.w4b")) "Opening WhatsApp."
+                else "WhatsApp not installed."
             }
-            cmd.contains("open youtube") || cmd.contains("youtube kholo") || cmd == "youtube" -> {
+            cmd.contains("open youtube") || cmd == "youtube" -> {
                 if (openApp(context, "com.google.android.youtube")) "Opening YouTube."
                 else { openUrl(context, "https://www.youtube.com/"); "Opening YouTube." }
             }
-            cmd.contains("open instagram") || cmd.contains("instagram kholo") || cmd == "instagram" -> {
+            cmd.contains("open instagram") || cmd == "instagram" -> {
                 if (openApp(context, "com.instagram.android")) "Opening Instagram."
                 else { openUrl(context, "https://www.instagram.com/"); "Opening Instagram." }
             }
             cmd.contains("time") || cmd.contains("samay") || cmd.contains("ketla vagya") -> {
-                "The time is ${SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())}"
+                "It is ${SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())}"
             }
             cmd.contains("date") || cmd.contains("tarikh") -> {
                 "Today is ${SimpleDateFormat("EEEE, dd MMM yyyy", Locale.getDefault()).format(Date())}"
@@ -65,12 +89,56 @@ object CommandHandler {
             speak(tts, instantReply)
             onResult(instantReply)
         } else {
-            onResult("Thinking...")
+            // 3. Fallback to Gemini AI Brain
+            onResult("Analyzing...")
             JarvisBrain.ask(context, rawCommand) { aiReply ->
                 speak(tts, aiReply)
                 onResult(aiReply)
             }
         }
+    }
+
+    private fun performAction(context: Context, custom: CustomCommand, fullCmd: String): String {
+        return when (custom.action) {
+            "OPEN_APP" -> {
+                if (custom.packageName.isNotBlank() && openApp(context, custom.packageName)) {
+                    "Opening ${custom.appName}."
+                } else {
+                    "Could not open ${custom.appName}."
+                }
+            }
+            "SCROLL_UP" -> if (JarvisAccessibilityService.instance?.scrollUp() == true) "Scrolling up." else "Enable Accessibility first."
+            "SCROLL_DOWN" -> if (JarvisAccessibilityService.instance?.scrollDown() == true) "Scrolling down." else "Enable Accessibility first."
+            "FLASH_ON" -> if (setFlashlight(context, true)) "Flashlight on." else "Torch unavailable."
+            "FLASH_OFF" -> if (setFlashlight(context, false)) "Flashlight off." else "Torch unavailable."
+            "VOL_UP" -> { adjustVolume(context, AudioManager.ADJUST_RAISE); "Volume up." }
+            "VOL_DOWN" -> { adjustVolume(context, AudioManager.ADJUST_LOWER); "Volume down." }
+            "SEARCH_YT" -> {
+                val q = fullCmd.replace(custom.trigger.lowercase(Locale.getDefault()), "").trim().ifEmpty { custom.appName }
+                openUrl(context, "https://www.youtube.com/results?search_query=${Uri.encode(q)}")
+                "Searching YouTube for $q"
+            }
+            "SEARCH_GOOGLE" -> {
+                val q = fullCmd.replace(custom.trigger.lowercase(Locale.getDefault()), "").trim().ifEmpty { custom.appName }
+                openUrl(context, "https://www.google.com/search?q=${Uri.encode(q)}")
+                "Searching Google for $q"
+            }
+            else -> "Executed ${custom.trigger}"
+        }
+    }
+
+    private fun setFlashlight(context: Context, on: Boolean): Boolean {
+        return try {
+            val cm = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            val id = cm.cameraIdList.firstOrNull() ?: return false
+            cm.setTorchMode(id, on)
+            true
+        } catch (_: Exception) { false }
+    }
+
+    private fun adjustVolume(context: Context, direction: Int) {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        am.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI)
     }
 
     private fun openApp(context: Context, packageName: String): Boolean {
