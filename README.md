@@ -1,26 +1,18 @@
-# JARVIS Offline Voice Assistant PWA
+# JARVIS Offline Voice Assistant PWA v2 (Final)
 
-GitHub Pages par host kari shakay evi 100% offline-ready PWA (Progressive Web App).
+## Navi Add Thayeali Features
+- **App & Website Launcher**: `open whatsapp`, `open youtube`, `open instagram`, `open telegram`, `open google`, `open maps`, `whatsapp kholo`
+- **Multi-language Voice**: English (IN), Gujarati, Hindi toggle
+- **Voice Reply (TTS) ON/OFF** button
+- **Custom Commands**: Potana custom voice trigger + reply/URL save karo
+- **Live Countdown Timer**: `timer 2` (screen par live timer dekhashe)
+- **Local Battery Status**: `battery`
+- **Quick Call & Google Search**: `call 9876543210`, `search <topic>`
+- **Backup & Restore**: Notes, Tasks ane Custom Commands JSON ma Export/Import karo
+- **Optional PC Server**: `server.py` je Windows PC par apps open kari shake
 
-## Files in this ZIP
-- `index.html` — Arc Reactor HUD, Voice input (Web Speech API), Local Notes, Tasks, Timer, Calculator, ane Optional Local Python Backend URL support.
-- `manifest.json` — Phone/PC par App tarike install karva mate.
-- `sw.js` — Service Worker je app ne offline cache kare che.
-- `icon.svg` — App icon.
-
-## GitHub Pages par Upload Karvani Rit
-1. GitHub par ek navi public repository banavo (e.g., `jarvis-pwa`).
-2. Aa ZIP unzip karine **4 files (`index.html`, `manifest.json`, `sw.js`, `icon.svg`)** repository na root ma upload karo.
-3. **Settings → Pages** ma jao.
-4. Branch ma **`main`** select karine **Save** par click karo.
-5. 1-2 minute ma tamne `https://<tamaro-username>.github.io/jarvis-pwa/` link malshe.
-6. Mobile/PC Chrome ma e link kholo ane **Install App / Add to Home Screen** par click karo.
-
-## Offline Commands
-- `time` / `date`
-- `note <tamaro note>` / `list notes`
-- `task <tamaru kaam>` / `list tasks`
-- `calc 25*4`
-- `timer 5` (5 minutes timer)
-- `clear chat`
-- `help`
+## GitHub Par Update Karvani Rit
+1. `jarvis-offline-pwa-v2.zip` unzip karo.
+2. `https://github.com/zala041106-eng/Jarvis` kholo.
+3. **Add file → Upload files** ma jaine aa files (`index.html`, `manifest.json`, `sw.js`, `icon.svg`, `server.py`, `README.md`) upload karine **Commit changes** par click karo.
+4. `sw.js` ma `jarvis-offline-v2` che etle 1 minute pachi link refresh karta navu version load thai jashe!
