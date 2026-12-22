@@ -189,12 +189,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:lineSpacingExtra="4dp"
-                android:text="• "next reel" / "scroll up" — Swipes up automatically
-• "previous reel" / "scroll down" — Swipes down
-• "open whatsapp" / "open youtube" / "open instagram"
-• "youtube [topic]" — Searches video on YouTube
-• "google [topic]" — Searches on Google
-• "time" / "date" — Speaks current time/date"
+                android:text="• &quot;next reel&quot; / &quot;scroll up&quot; — Swipes up automatically\n• &quot;previous reel&quot; / &quot;scroll down&quot; — Swipes down\n• &quot;open whatsapp&quot; / &quot;open youtube&quot; / &quot;open instagram&quot;\n• &quot;youtube [topic]&quot; — Searches video on YouTube\n• &quot;google [topic]&quot; — Searches on Google\n• &quot;time&quot; / &quot;date&quot; — Speaks current time/date"
                 android:textColor="@color/text_primary"
                 android:textSize="13sp" />
         </LinearLayout>
