@@ -2,9 +2,11 @@ package com.sbzala.jarvis
 
 import android.content.Context
 import android.content.Intent
+import android.database.Cursor
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.net.Uri
+import android.provider.ContactsContract
 import android.speech.tts.TextToSpeech
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -34,7 +36,25 @@ object CommandHandler {
             return
         }
 
-        // 2. Built-in Quick Protocols
+        // 2. Direct WhatsApp Message: "whatsapp message 9876543210 hello" OR "whatsapp message rahul hello"
+        if (cmd.startsWith("whatsapp message ") || cmd.startsWith("send whatsapp ")) {
+            val body = cmd.replaceFirst(Regex("^(whatsapp message|send whatsapp)\\s+"), "").trim()
+            val reply = handleMessage(context, body, isWhatsApp = true)
+            speak(tts, reply)
+            onResult(reply)
+            return
+        }
+
+        // 3. Direct SMS Message: "sms 9876543210 hello" OR "message rahul hello"
+        if (cmd.startsWith("sms ") || cmd.startsWith("text ") || cmd.startsWith("send sms ")) {
+            val body = cmd.replaceFirst(Regex("^(send sms|sms|text)\\s+"), "").trim()
+            val reply = handleMessage(context, body, isWhatsApp = false)
+            speak(tts, reply)
+            onResult(reply)
+            return
+        }
+
+        // 4. Built-in Quick Protocols
         val instantReply: String? = when {
             cmd.contains("next reel") || cmd.contains("scroll up") || cmd.contains("swipe up") || cmd.contains("agali reel") -> {
                 if (JarvisAccessibilityService.instance?.scrollUp() == true) "Scrolling up." else "Enable Accessibility first."
@@ -89,12 +109,65 @@ object CommandHandler {
             speak(tts, instantReply)
             onResult(instantReply)
         } else {
-            // 3. Fallback to Gemini AI Brain
+            // 5. Fallback to Gemini AI Brain
             onResult("Analyzing...")
             JarvisBrain.ask(context, rawCommand) { aiReply ->
                 speak(tts, aiReply)
                 onResult(aiReply)
             }
+        }
+    }
+
+    private fun handleMessage(context: Context, body: String, isWhatsApp: Boolean): String {
+        val parts = body.split(" ", limit = 2)
+        if (parts.isEmpty() || parts[0].isBlank()) {
+            return "Please say contact name or number and message."
+        }
+        val target = parts[0].trim()
+        val msg = parts.getOrNull(1)?.trim() ?: ""
+
+        // Check if target is a phone number or a contact name
+        val phone = if (target.matches(Regex("^[+]?[0-9]{7,15}$"))) {
+            target
+        } else {
+            findPhoneByName(context, target) ?: return "Contact '$target' not found. Allow Contacts permission or say number."
+        }
+
+        val cleanPhone = phone.replace(Regex("[^0-9+]"), "")
+        return if (isWhatsApp) {
+            val waPhone = if (cleanPhone.length == 10) "91$cleanPhone" else cleanPhone.removePrefix("+")
+            val url = "https://wa.me/$waPhone?text=${Uri.encode(msg)}"
+            openUrl(context, url)
+            "Opening WhatsApp message to $target."
+        } else {
+            val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$cleanPhone")).apply {
+                putExtra("sms_body", msg)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            "Opening SMS to $target."
+        }
+    }
+
+    private fun findPhoneByName(context: Context, name: String): String? {
+        return try {
+            val uri = ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+            val projection = arrayOf(
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                ContactsContract.CommonDataKinds.Phone.NUMBER
+            )
+            val cursor: Cursor? = context.contentResolver.query(
+                uri, projection,
+                "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?",
+                arrayOf("%$name%"),
+                null
+            )
+            cursor?.use {
+                if (it.moveToFirst()) return it.getString(1)
+            }
+            null
+        } catch (_: Exception) {
+            null
         }
     }
 
