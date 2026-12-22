@@ -8,158 +8,206 @@ import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
-import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.Toast
-import androidx.core.app.NotificationCompat
 import java.util.Locale
 
 class FloatingJarvisService : Service(), TextToSpeech.OnInitListener {
 
-    private lateinit var windowManager: WindowManager
-    private lateinit var floatingView: View
+    private var windowManager: WindowManager? = null
+    private var bubbleView: View? = null
     private var speechRecognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
-
-    override fun onBind(intent: Intent?): IBinder? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var isListeningEnabled = true
+    private var isRestarting = false
 
     override fun onCreate() {
         super.onCreate()
         startForegroundNotification()
         tts = TextToSpeech(this, this)
-        setupOverlay()
+        setupFloatingLogo()
+        setupSpeechRecognizer()
+        startContinuousListening()
     }
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            tts?.language = Locale("en", "IN")
+            tts?.language = Locale.getDefault()
         }
     }
 
     private fun startForegroundNotification() {
         val channelId = "jarvis_overlay_channel"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                channelId,
-                "JARVIS Floating Service",
-                NotificationManager.IMPORTANCE_LOW
-            )
-            val nm = getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(channel)
+            val ch = NotificationChannel(channelId, "JARVIS Always-On", NotificationManager.IMPORTANCE_LOW)
+            getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
         }
-        val notification: Notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("JARVIS Active")
-            .setContentText("Tap floating bubble anytime to give a command.")
-            .setSmallIcon(R.drawable.ic_jarvis_orb)
-            .build()
-        startForeground(1, notification)
+        val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, channelId)
+                .setContentTitle("J.A.R.V.I.S. Active")
+                .setContentText("Say 'Jarvis' anytime or tap the logo")
+                .setSmallIcon(android.R.drawable.sym_def_app_icon)
+                .build()
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+                .setContentTitle("J.A.R.V.I.S. Active")
+                .setContentText("Say 'Jarvis' anytime")
+                .setSmallIcon(android.R.drawable.sym_def_app_icon)
+                .build()
+        }
+        startForeground(101, notification)
     }
 
-    private fun setupOverlay() {
+    private fun setupFloatingLogo() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-        floatingView = LayoutInflater.from(this).inflate(R.layout.layout_floating_bubble, null)
+
+        val container = FrameLayout(this)
+        val sizePx = (58 * resources.displayMetrics.density).toInt()
+        val logo = ImageView(this).apply {
+            setImageResource(android.R.drawable.sym_def_app_icon)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        container.addView(logo, FrameLayout.LayoutParams(sizePx, sizePx))
+
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        else
+            @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            else
-                WindowManager.LayoutParams.TYPE_PHONE,
+            type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = 40
-            y = 320
+            x = 24
+            y = 260
         }
 
-        floatingView.setOnTouchListener(object : View.OnTouchListener {
-            private var initialX = 0
-            private var initialY = 0
-            private var initialTouchX = 0f
-            private var initialTouchY = 0f
+        var initX = 0; var initY = 0
+        var touchX = 0f; var touchY = 0f
+        var moved = false
 
-            override fun onTouch(v: View, event: MotionEvent): Boolean {
-                when (event.action) {
-                    MotionEvent.ACTION_DOWN -> {
-                        initialX = params.x
-                        initialY = params.y
-                        initialTouchX = event.rawX
-                        initialTouchY = event.rawY
-                        return true
-                    }
-                    MotionEvent.ACTION_MOVE -> {
-                        params.x = initialX + (event.rawX - initialTouchX).toInt()
-                        params.y = initialY + (event.rawY - initialTouchY).toInt()
-                        windowManager.updateViewLayout(floatingView, params)
-                        return true
-                    }
-                    MotionEvent.ACTION_UP -> {
-                        val dx = kotlin.math.abs(event.rawX - initialTouchX)
-                        val dy = kotlin.math.abs(event.rawY - initialTouchY)
-                        if (dx < 12 && dy < 12) {
-                            startListening()
-                        }
-                        return true
-                    }
+        container.setOnTouchListener { _, e ->
+            when (e.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    initX = params.x; initY = params.y
+                    touchX = e.rawX; touchY = e.rawY
+                    moved = false
+                    true
                 }
-                return false
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = (e.rawX - touchX).toInt()
+                    val dy = (e.rawY - touchY).toInt()
+                    if (kotlin.math.abs(dx) > 8 || kotlin.math.abs(dy) > 8) moved = true
+                    params.x = initX + dx
+                    params.y = initY + dy
+                    windowManager?.updateViewLayout(container, params)
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (!moved) {
+                        Toast.makeText(this, "JARVIS Listening...", Toast.LENGTH_SHORT).show()
+                        startContinuousListening()
+                    }
+                    true
+                }
+                else -> false
             }
-        })
+        }
 
-        windowManager.addView(floatingView, params)
+        bubbleView = container
+        windowManager?.addView(container, params)
     }
 
-    private fun startListening() {
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            Toast.makeText(this, "Speech recognition not available", Toast.LENGTH_SHORT).show()
-            return
-        }
-        speechRecognizer?.destroy()
+    private fun setupSpeechRecognizer() {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) return
         speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
             setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) {
-                    Toast.makeText(this@FloatingJarvisService, "JARVIS listening...", Toast.LENGTH_SHORT).show()
-                }
+                override fun onReadyForSpeech(params: Bundle?) {}
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
                 override fun onEndOfSpeech() {}
+
                 override fun onError(error: Int) {
-                    Toast.makeText(this@FloatingJarvisService, "Try speaking again", Toast.LENGTH_SHORT).show()
+                    scheduleRestart(700)
                 }
+
                 override fun onResults(results: Bundle?) {
-                    val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                    if (!spoken.isNullOrBlank()) {
-                        CommandHandler.execute(this@FloatingJarvisService, spoken, tts) { reply ->
+                    val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    val heard = matches?.firstOrNull()?.trim().orEmpty()
+                    val lower = heard.lowercase(Locale.getDefault())
+
+                    val isForJarvis = lower.contains("jarvis") ||
+                        lower.contains("next reel") ||
+                        lower.contains("previous reel") ||
+                        lower.contains("scroll up") ||
+                        lower.contains("scroll down")
+
+                    if (isForJarvis) {
+                        CommandHandler.execute(this@FloatingJarvisService, heard, tts) { reply ->
                             Toast.makeText(this@FloatingJarvisService, reply, Toast.LENGTH_SHORT).show()
                         }
                     }
+                    scheduleRestart(500)
                 }
+
                 override fun onPartialResults(partialResults: Bundle?) {}
                 override fun onEvent(eventType: Int, params: Bundle?) {}
             })
         }
+    }
+
+    private fun startContinuousListening() {
+        if (!isListeningEnabled || speechRecognizer == null) return
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
         }
-        speechRecognizer?.startListening(intent)
+        try {
+            speechRecognizer?.cancel()
+            speechRecognizer?.startListening(intent)
+        } catch (_: Exception) {
+            scheduleRestart(1000)
+        }
+    }
+
+    private fun scheduleRestart(delayMs: Long) {
+        if (!isListeningEnabled || isRestarting) return
+        isRestarting = true
+        mainHandler.postDelayed({
+            isRestarting = false
+            startContinuousListening()
+        }, delayMs)
     }
 
     override fun onDestroy() {
-        super.onDestroy()
-        if (::floatingView.isInitialized) windowManager.removeView(floatingView)
+        isListeningEnabled = false
+        mainHandler.removeCallbacksAndMessages(null)
         speechRecognizer?.destroy()
+        tts?.stop()
         tts?.shutdown()
+        bubbleView?.let { windowManager?.removeView(it) }
+        super.onDestroy()
     }
+
+    override fun onBind(intent: Intent?): IBinder? = null
 }
