@@ -195,7 +195,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == 200 && resultCode == RESULT_OK) {
-            val heard = data?.getStringArrayListExtra(RecognizerIntent.RESULTS)?.firstOrNull() ?: return
+            val heard = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: return
             tvStatus.text = "HEARD: $heard"
             CommandHandler.execute(this, heard, tts) { reply ->
                 tvStatus.text = reply
