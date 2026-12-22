@@ -23,7 +23,7 @@
             <ImageView
                 android:layout_width="32dp"
                 android:layout_height="32dp"
-                android:src="@mipmap/ic_launcher" />
+                android:src="@android:drawable/sym_def_app_icon" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -85,7 +85,7 @@
                     android:layout_width="76dp"
                     android:layout_height="76dp"
                     android:layout_gravity="center"
-                    android:src="@mipmap/ic_launcher" />
+                    android:src="@android:drawable/sym_def_app_icon" />
             </FrameLayout>
 
             <TextView
@@ -133,7 +133,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- CUSTOM COMMAND BUILDER (NO GITHUB REBUILD NEEDED) -->
+        <!-- CUSTOM COMMAND BUILDER -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
