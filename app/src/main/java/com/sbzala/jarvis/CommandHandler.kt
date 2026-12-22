@@ -12,7 +12,7 @@ object CommandHandler {
 
     fun execute(context: Context, rawCommand: String, tts: TextToSpeech?, onResult: (String) -> Unit) {
         val cmd = rawCommand.lowercase(Locale.getDefault())
-            .replace(Regex("^(hey\s+)?jarvis[,:\s]*"), "")
+            .replace(Regex("^(hey\\s+)?jarvis[,:\\s]*"), "")
             .trim()
 
         if (cmd.isEmpty()) {
@@ -40,7 +40,7 @@ object CommandHandler {
                 "Searching YouTube for $topic"
             }
             cmd.startsWith("google ") || cmd.startsWith("search ") -> {
-                val q = cmd.replaceFirst(Regex("^(google|search)\s+"), "").trim()
+                val q = cmd.replaceFirst(Regex("^(google|search)\\s+"), "").trim()
                 val url = "https://www.google.com/search?q=${Uri.encode(q)}"
                 openUrl(context, url)
                 "Searching Google for $q"
