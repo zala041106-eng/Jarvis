@@ -1,19 +1,22 @@
-# JARVIS Offline Voice Assistant PWA v3
+# JARVIS Native Android App (Kotlin + GitHub Actions APK Build)
 
-## New Features in v3
-- **WhatsApp Fix**: `open whatsapp` now uses `https://api.whatsapp.com/` so the "Couldn't open this chat link" error is gone.
-- **WhatsApp & SMS Pre-filled Messages**:
-  - `whatsapp 9876543210 hello kem cho`
-  - `sms 9876543210 hello`
-- **YouTube Video Search**: `search video on youtube <topic>` or `youtube <topic>`
-- **Google & Maps**: `google <topic>`, `maps <place>`
-- **Wake Mode (In-app)**: Toggle `Wake: ON` in the header and say `Jarvis ...`
-- **Remembered Memory**: `remember <fact>`, `list memory`, `what did i say about <keyword>`
-- **Sticky In-app Orb**: Quick floating mic button at the bottom-right corner
-- **Updated Help**: Handles `help`, `features`, and `what can you do`
+**Bina PC** GitHub Cloud par thi APK build kari ne tamara Android phone ma install kari shakay!
 
-## GitHub Par Update Karvani Rit
-1. `jarvis-offline-pwa-v3.zip` unzip karo.
-2. `https://github.com/zala041106-eng/Jarvis` kholo -> **Add file -> Upload files**.
-3. Badhi files (`index.html`, `manifest.json`, `sw.js`, `icon.svg`, `server.py`, `README.md`) upload karine **Commit changes** karo.
-4. `sw.js` ma `jarvis-offline-v3` che etle 1 minute pachi page refresh karta navu version load thai jashe.
+## Features
+- **Iron-Man Cyan Arc Reactor UI** (`activity_main.xml`)
+- **Sticky Floating Bubble Over Any App** (`FloatingJarvisService.kt`)
+- **Auto Reel Scroll (`next reel` / `previous reel`)** via `JarvisAccessibilityService.kt`
+- **Voice Commands**:
+  - `next reel` / `scroll up`
+  - `previous reel` / `scroll down`
+  - `open whatsapp` / `open youtube` / `open instagram`
+  - `youtube <topic>`
+  - `google <topic>`
+  - `time` / `date`
+
+## GitHub Thi Free APK Build Karvani Rit (No PC Needed)
+1. Aa ZIP unzip karo ane badhi files (including `.github/workflows/build-apk.yml`) navi GitHub repo ma upload karo.
+2. Repo na **Actions** tab ma jao → **Build JARVIS Android APK** workflow automatically chalshe (2–4 minutes).
+3. Green checkmark aave etle workflow open karo → Niche **Artifacts** ma thi **`JARVIS-Android-APK`** download karo.
+4. Unzip kari ne **`app-debug.apk`** tamara phone ma install karo.
+5. App kholi ne 3 buttons par tap kari **Microphone**, **Display Over Other Apps**, ane **Accessibility** ON karo → **Start Floating Bubble** par tap karo!

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">JARVIS</string>
+    <string name="acc_desc">Allows JARVIS to scroll reels, tap controls, and assist over other apps when you give voice commands.</string>
+</resources>
