@@ -1,7 +1,7 @@
 {
   "name": "JARVIS Offline Voice Assistant",
   "short_name": "JARVIS",
-  "description": "All-in-one Offline Voice Assistant PWA with App Launcher, Gujarati/English/Hindi Voice, Notes, Tasks, Timer, Custom Commands & Local Backup.",
+  "description": "JARVIS v3 Offline Voice Assistant PWA with WhatsApp/SMS pre-fill, YouTube video search, Google search, Wake mode, Remember memory, and Gujarati/English/Hindi support.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#050b14",

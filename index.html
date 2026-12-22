@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JARVIS - Offline Voice Assistant v2</title>
+  <title>JARVIS - Offline Voice Assistant v3</title>
   <meta name="theme-color" content="#00f0ff" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <style>
     :root {
       --bg: #050b14;
-      --panel: rgba(8, 22, 38, 0.88);
+      --panel: rgba(8, 22, 38, 0.9);
       --cyan: #00f0ff;
       --cyan-dim: rgba(0, 240, 255, 0.25);
       --text: #e6faff;
@@ -27,7 +27,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 14px;
+      padding: 14px 14px 80px 14px;
     }
     .container { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 14px; }
     header {
@@ -41,6 +41,7 @@
       background: rgba(0,0,0,0.45); color: var(--cyan); border: 1px solid var(--cyan-dim);
       padding: 5px 9px; border-radius: 8px; font-size: 12px; cursor: pointer; outline: none;
     }
+    .mini-btn.active { background: rgba(46, 242, 155, 0.2); border-color: var(--ok); color: var(--ok); }
     .install-btn { display: none; border-color: var(--cyan); font-weight: 600; }
     .hud {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -94,7 +95,7 @@
     .btn:hover { background: rgba(0, 240, 255, 0.28); }
     .chat-box {
       background: var(--panel); border: 1px solid var(--cyan-dim); border-radius: 14px;
-      padding: 14px; max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+      padding: 14px; max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
     }
     .msg { padding: 8px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; max-width: 88%; word-wrap: break-word; }
     .msg.user { align-self: flex-end; background: rgba(0, 240, 255, 0.18); border: 1px solid var(--cyan-dim); }
@@ -111,8 +112,17 @@
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
       padding: 6px 8px; background: rgba(255,255,255,0.04); border-radius: 6px;
     }
+    .meta { font-size: 10px; color: var(--muted); display: block; margin-top: 2px; }
     .del-btn { background: none; border: none; color: var(--danger); cursor: pointer; font-weight: bold; font-size: 15px; }
     .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    /* In-app Sticky Floating Orb */
+    #floatingOrb {
+      position: fixed; bottom: 20px; right: 20px; width: 54px; height: 54px;
+      border-radius: 50%; background: radial-gradient(circle, #b6fbff 0%, var(--cyan) 50%, #006c7a 100%);
+      box-shadow: 0 0 22px var(--cyan); border: 2px solid #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; cursor: pointer; z-index: 9999; user-select: none;
+    }
   </style>
 </head>
 <body>
@@ -120,7 +130,7 @@
     <header>
       <div class="brand">
         <span class="status-dot" id="onlineDot"></span>
-        <span>J.A.R.V.I.S. v2</span>
+        <span>J.A.R.V.I.S. v3</span>
       </div>
       <div class="header-controls">
         <select id="langSelect" title="Voice Language">
@@ -128,7 +138,8 @@
           <option value="gu-IN">Gujarati</option>
           <option value="hi-IN">Hindi</option>
         </select>
-        <button class="mini-btn" id="ttsToggle">🔊 Voice ON</button>
+        <button class="mini-btn" id="wakeToggle" title="Hands-free Wake Mode (while app is open)">Wake: OFF</button>
+        <button class="mini-btn" id="ttsToggle">Voice ON</button>
         <span id="clock" style="font-size:12px; color:var(--muted);"></span>
         <button class="mini-btn install-btn" id="installBtn">Install</button>
       </div>
@@ -138,23 +149,31 @@
       <div class="reactor" id="micBtn" title="Tap to Speak">
         <div class="reactor-core">🎙️</div>
       </div>
-      <div id="statusText">Tap core to speak or type command below</div>
+      <div id="statusText">Tap core to speak or enable Wake Mode ("Jarvis ...")</div>
       <div id="timerBadge"></div>
       <div class="chips">
-        <span class="chip" onclick="handleCommand('open whatsapp')">WhatsApp</span>
-        <span class="chip" onclick="handleCommand('open youtube')">YouTube</span>
-        <span class="chip" onclick="handleCommand('open instagram')">Instagram</span>
-        <span class="chip" onclick="handleCommand('time')">Time</span>
+        <span class="chip" onclick="handleCommand('open whatsapp')">Open WhatsApp</span>
+        <span class="chip" onclick="handleCommand('search video on youtube lo-fi music')">YouTube Search</span>
+        <span class="chip" onclick="handleCommand('google latest tech news')">Google</span>
+        <span class="chip" onclick="handleCommand('list memory')">Memory</span>
         <span class="chip" onclick="handleCommand('battery')">Battery</span>
         <span class="chip" onclick="handleCommand('help')">Help</span>
       </div>
       <div class="input-row">
-        <input type="text" id="cmdInput" placeholder="e.g. open whatsapp | note buy milk | calc 25*4 | timer 2" />
+        <input type="text" id="cmdInput" placeholder="e.g. whatsapp 9876543210 hello | youtube arijit singh | remember exam Friday" />
         <button class="btn" id="sendBtn">Run</button>
       </div>
     </section>
 
     <section class="chat-box" id="chatBox"></section>
+
+    <section class="card">
+      <div class="card-head">
+        <h3>Remembered Memory (Marked Words & Facts)</h3>
+        <button class="mini-btn" onclick="clearMemory()">Clear</button>
+      </div>
+      <ul id="memoryList"></ul>
+    </section>
 
     <div class="grid">
       <section class="card">
@@ -202,32 +221,40 @@
     </section>
   </div>
 
+  <!-- In-app sticky orb -->
+  <div id="floatingOrb" title="Tap to Speak with JARVIS">🎙️</div>
+
   <script>
     const chatBox = document.getElementById('chatBox');
     const cmdInput = document.getElementById('cmdInput');
     const sendBtn = document.getElementById('sendBtn');
     const micBtn = document.getElementById('micBtn');
+    const floatingOrb = document.getElementById('floatingOrb');
     const hud = document.getElementById('hud');
     const statusText = document.getElementById('statusText');
     const timerBadge = document.getElementById('timerBadge');
+    const memoryList = document.getElementById('memoryList');
     const notesList = document.getElementById('notesList');
     const tasksList = document.getElementById('tasksList');
     const customList = document.getElementById('customList');
     const backendUrlInput = document.getElementById('backendUrl');
     const langSelect = document.getElementById('langSelect');
     const ttsToggle = document.getElementById('ttsToggle');
+    const wakeToggle = document.getElementById('wakeToggle');
     const installBtn = document.getElementById('installBtn');
 
+    let memories = JSON.parse(localStorage.getItem('jarvis_memories') || '[]');
     let notes = JSON.parse(localStorage.getItem('jarvis_notes') || '[]');
     let tasks = JSON.parse(localStorage.getItem('jarvis_tasks') || '[]');
     let customCmds = JSON.parse(localStorage.getItem('jarvis_custom_cmds') || '[]');
     let ttsEnabled = localStorage.getItem('jarvis_tts') !== 'false';
+    let wakeMode = false;
     backendUrlInput.value = localStorage.getItem('jarvis_backend_url') || '';
     langSelect.value = localStorage.getItem('jarvis_lang') || 'en-IN';
     let activeTimer = null;
 
     function updateTtsBtn() {
-      ttsToggle.textContent = ttsEnabled ? '🔊 Voice ON' : '🔇 Voice OFF';
+      ttsToggle.textContent = ttsEnabled ? 'Voice ON' : 'Voice OFF';
     }
     updateTtsBtn();
     ttsToggle.addEventListener('click', () => {
@@ -241,6 +268,7 @@
     });
 
     function saveData() {
+      localStorage.setItem('jarvis_memories', JSON.stringify(memories));
       localStorage.setItem('jarvis_notes', JSON.stringify(notes));
       localStorage.setItem('jarvis_tasks', JSON.stringify(tasks));
       localStorage.setItem('jarvis_custom_cmds', JSON.stringify(customCmds));
@@ -252,6 +280,9 @@
     }
 
     function renderLists() {
+      memoryList.innerHTML = memories.length
+        ? memories.map((m, i) => `<li><span>${escapeHtml(m.text)}<span class="meta">${escapeHtml(m.time)}</span></span><button class="del-btn" onclick="deleteMemory(${i})">×</button></li>`).join('')
+        : '<li style="color:var(--muted)">Nothing remembered yet. Say "remember <anything>".</li>';
       notesList.innerHTML = notes.length
         ? notes.map((n, i) => `<li><span>${escapeHtml(n)}</span><button class="del-btn" onclick="deleteNote(${i})">×</button></li>`).join('')
         : '<li style="color:var(--muted)">No notes saved.</li>';
@@ -263,9 +294,11 @@
         : '<li style="color:var(--muted)">No custom commands yet.</li>';
     }
 
+    window.deleteMemory = (i) => { memories.splice(i, 1); saveData(); };
     window.deleteNote = (i) => { notes.splice(i, 1); saveData(); };
     window.deleteTask = (i) => { tasks.splice(i, 1); saveData(); };
     window.deleteCustom = (i) => { customCmds.splice(i, 1); saveData(); };
+    window.clearMemory = () => { memories = []; saveData(); respond('Memory cleared.'); };
     window.clearNotes = () => { notes = []; saveData(); respond('All notes cleared.'); };
     window.clearTasks = () => { tasks = []; saveData(); respond('All tasks cleared.'); };
 
@@ -310,7 +343,7 @@
       const tick = () => {
         const m = Math.floor(remaining / 60);
         const s = remaining % 60;
-        timerBadge.textContent = `⏱ Timer: ${m}:${String(s).padStart(2, '0')}`;
+        timerBadge.textContent = `Timer: ${m}:${String(s).padStart(2, '0')}`;
         if (remaining <= 0) {
           clearInterval(activeTimer);
           timerBadge.style.display = 'none';
@@ -323,8 +356,12 @@
     }
 
     async function handleCommand(raw) {
-      const cmd = raw.trim();
+      let cmd = raw.trim();
       if (!cmd) return;
+      // Strip leading wake word "jarvis" if present
+      cmd = cmd.replace(/^(hey\s+)?jarvis[,:\s]*/i, '').trim();
+      if (!cmd) return respond('Yes, I am ready. What can I do for you?');
+
       addMessage(cmd, 'user');
       const lower = cmd.toLowerCase();
 
@@ -338,9 +375,52 @@
         return respond(custom.action);
       }
 
-      // 2. App & Website Launcher (English + Gujarati/Hindi)
+      // 2. WhatsApp Pre-filled Message: "whatsapp 9876543210 hello kem cho"
+      const waMatch = cmd.match(/^whatsapp\s+(\+?\d[\d\s-]{8,14})\s+(.+)$/i);
+      if (waMatch) {
+        const num = waMatch[1].replace(/[^\d]/g, '');
+        const msg = encodeURIComponent(waMatch[2].trim());
+        const fullNum = num.length === 10 ? '91' + num : num;
+        window.open(`https://wa.me/${fullNum}?text=${msg}`, '_blank');
+        return respond(`Opening WhatsApp chat with message: ${waMatch[2].trim()}`);
+      }
+
+      // 3. SMS Pre-filled Message: "sms 9876543210 hello"
+      const smsMatch = cmd.match(/^sms\s+(\+?\d[\d\s-]{8,14})\s+(.+)$/i);
+      if (smsMatch) {
+        const num = smsMatch[1].replace(/[^\d+]/g, '');
+        const msg = encodeURIComponent(smsMatch[2].trim());
+        window.open(`sms:${num}?body=${msg}`, '_self');
+        return respond(`Opening SMS draft to ${num}.`);
+      }
+
+      // 4. YouTube Video Search: "search video on youtube <topic>" / "youtube <topic>"
+      if (
+        lower.startsWith('search video on youtube ') ||
+        lower.startsWith('search on youtube ') ||
+        lower.startsWith('play on youtube ') ||
+        lower.startsWith('youtube search ') ||
+        (lower.startsWith('youtube ') && lower !== 'youtube')
+      ) {
+        const topic = cmd
+          .replace(/^(search\s+video\s+on\s+youtube|search\s+on\s+youtube|play\s+on\s+youtube|youtube\s+search|youtube)\s+/i, '')
+          .trim();
+        if (topic) {
+          window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(topic)}`, '_blank');
+          return respond(`Searching YouTube for ${topic}.`);
+        }
+      }
+
+      // 5. Google Maps Search
+      if (lower.startsWith('maps ') || lower.startsWith('map ')) {
+        const place = cmd.replace(/^maps?\s+/i, '').trim();
+        window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`, '_blank');
+        return respond(`Opening Google Maps for ${place}.`);
+      }
+
+      // 6. App & Website Launcher (Fixed WhatsApp link!)
       const apps = {
-        'whatsapp': 'whatsapp://send',
+        'whatsapp': 'https://api.whatsapp.com/',
         'youtube': 'https://www.youtube.com',
         'instagram': 'https://www.instagram.com',
         'telegram': 'https://t.me',
@@ -365,7 +445,7 @@
         }
       }
 
-      // 3. Call & WhatsApp Direct Message
+      // 7. Call & Google Search
       if (lower.startsWith('call ')) {
         const num = cmd.replace(/^call\s+/i, '').replace(/[^0-9+]/g, '');
         if (num) {
@@ -374,12 +454,31 @@
         }
       }
       if (lower.startsWith('search ') || lower.startsWith('google ')) {
-        const q = encodeURIComponent(cmd.replace(/^(search|google)\s+/i, '').trim());
-        window.open(`https://www.google.com/search?q=${q}`, '_blank');
-        return respond(`Searching Google for ${decodeURIComponent(q)}.`);
+        const q = cmd.replace(/^(search|google)\s+/i, '').trim();
+        window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank');
+        return respond(`Searching Google for ${q}.`);
       }
 
-      // 4. Time, Date, Battery
+      // 8. Remember / Mark Memory
+      if (lower.startsWith('remember ') || lower.startsWith('mark ')) {
+        const text = cmd.replace(/^(remember|mark)\s+/i, '').trim();
+        if (text) {
+          memories.unshift({ text, time: new Date().toLocaleString() });
+          saveData();
+          return respond(`Got it. I will remember: ${text}`);
+        }
+      }
+      if (lower.includes('list memory') || lower.includes('what do you remember') || lower === 'memory') {
+        if (!memories.length) return respond('I do not have any remembered items yet.');
+        return respond(`Remembered: ${memories.map(m => m.text).join('; ')}`);
+      }
+      if (lower.startsWith('what did i say about ')) {
+        const kw = lower.replace('what did i say about ', '').trim();
+        const found = memories.filter(m => m.text.toLowerCase().includes(kw));
+        return respond(found.length ? found.map(m => `${m.text} (${m.time})`).join('; ') : `I found nothing saved about ${kw}.`);
+      }
+
+      // 9. Time, Date, Battery
       if (lower === 'time' || lower.includes('what time') || lower.includes('samay') || lower.includes('kitne baje')) {
         return respond(`The current time is ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`);
       }
@@ -391,7 +490,7 @@
         return respond(`Battery is at ${Math.round(b.level * 100)}%${b.charging ? ' and charging' : ''}.`);
       }
 
-      // 5. Notes & Tasks
+      // 10. Notes & Tasks
       if (lower.startsWith('note ') || lower.startsWith('add note ')) {
         const text = cmd.replace(/^(add\s+)?note\s+/i, '').trim();
         if (text) { notes.unshift(text); saveData(); return respond(`Note saved: ${text}`); }
@@ -407,7 +506,7 @@
         return respond(tasks.length ? `Tasks: ${tasks.join(', ')}` : 'Your tasks list is empty.');
       }
 
-      // 6. Calculator & Timer
+      // 11. Calculator & Timer
       if (lower.startsWith('calc ') || lower.startsWith('calculate ')) {
         const expr = cmd.replace(/^(calc|calculate)\s+/i, '').replace(/[^0-9+\-*/(). ]/g, '');
         try {
@@ -429,11 +528,11 @@
         chatBox.innerHTML = '';
         return respond('Chat cleared.');
       }
-      if (lower === 'help') {
-        return respond('Commands: open whatsapp/youtube/instagram, search <text>, call <number>, time, date, battery, note <text>, task <text>, calc 25*4, timer 2, clear chat.');
+      if (lower === 'help' || lower.includes('feature') || lower.includes('what can you do')) {
+        return respond('I can: open WhatsApp/YouTube/Instagram, pre-fill WhatsApp ("whatsapp <number> <msg>") or SMS ("sms <number> <msg>"), search YouTube videos ("youtube <topic>"), search Google ("google <topic>"), remember facts ("remember <text>"), save notes/tasks, check battery/time, run timers, and calculate math.');
       }
 
-      // 7. Optional Local PC Python Backend
+      // 12. Optional Local PC Python Backend
       const backend = localStorage.getItem('jarvis_backend_url');
       if (backend) {
         try {
@@ -463,11 +562,11 @@
 
     // Export / Import JSON Backup
     document.getElementById('exportBtn').addEventListener('click', () => {
-      const data = { notes, tasks, customCmds };
+      const data = { memories, notes, tasks, customCmds };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'jarvis-backup.json';
+      a.download = 'jarvis-v3-backup.json';
       a.click();
     });
     document.getElementById('importInput').addEventListener('change', (e) => {
@@ -477,6 +576,7 @@
       reader.onload = () => {
         try {
           const data = JSON.parse(reader.result);
+          if (Array.isArray(data.memories)) memories = data.memories;
           if (Array.isArray(data.notes)) notes = data.notes;
           if (Array.isArray(data.tasks)) tasks = data.tasks;
           if (Array.isArray(data.customCmds)) customCmds = data.customCmds;
@@ -489,29 +589,47 @@
       reader.readAsText(file);
     });
 
-    // Voice Recognition
+    // Voice Recognition + Wake Mode
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
       recognition.lang = langSelect.value;
       recognition.interimResults = false;
-      micBtn.addEventListener('click', () => {
+      recognition.continuous = false;
+
+      const startListening = () => {
         try {
           recognition.start();
           hud.classList.add('listening');
-          statusText.textContent = 'Listening... Speak now';
+          statusText.textContent = wakeMode ? 'Wake Mode ON — say "Jarvis ..."' : 'Listening... Speak now';
         } catch {}
+      };
+
+      micBtn.addEventListener('click', startListening);
+      floatingOrb.addEventListener('click', startListening);
+
+      wakeToggle.addEventListener('click', () => {
+        wakeMode = !wakeMode;
+        wakeToggle.textContent = wakeMode ? 'Wake: ON' : 'Wake: OFF';
+        wakeToggle.classList.toggle('active', wakeMode);
+        if (wakeMode) startListening();
       });
+
       recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
+        const transcript = event.results[event.results.length - 1][0].transcript.trim();
         statusText.textContent = `Heard: "${transcript}"`;
-        handleCommand(transcript);
+        if (!wakeMode || transcript.toLowerCase().includes('jarvis')) {
+          handleCommand(transcript);
+        }
       };
       recognition.onerror = () => {
-        statusText.textContent = 'Voice unavailable right now. Type your command below.';
+        statusText.textContent = 'Voice unavailable right now. Tap mic or type below.';
       };
-      recognition.onend = () => { hud.classList.remove('listening'); };
+      recognition.onend = () => {
+        hud.classList.remove('listening');
+        if (wakeMode) setTimeout(startListening, 600);
+      };
     }
 
     function updateClock() {
@@ -550,7 +668,7 @@
     }
 
     renderLists();
-    addMessage('JARVIS v2 online. All local features ready. Tap the core or type "help".', 'bot');
+    addMessage('JARVIS v3 online. WhatsApp fix, YouTube video search, Wake Mode, and Memory are ready.', 'bot');
   </script>
 </body>
 </html>
