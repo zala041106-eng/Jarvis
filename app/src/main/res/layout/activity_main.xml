@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_dark"
+    android:background="#050B14"
     android:fillViewport="true">
 
     <LinearLayout
@@ -11,7 +11,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Header -->
+        <!-- STARK HUD HEADER -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -20,21 +20,35 @@
             android:orientation="horizontal"
             android:padding="14dp">
 
-            <View
-                android:layout_width="10dp"
-                android:layout_height="10dp"
-                android:background="@drawable/bg_orb_ring" />
+            <ImageView
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:src="@mipmap/ic_launcher" />
 
-            <TextView
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="12dp"
                 android:layout_weight="1"
-                android:letterSpacing="0.18"
-                android:text="J.A.R.V.I.S."
-                android:textColor="@color/cyan_glow"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.2"
+                    android:text="J.A.R.V.I.S."
+                    android:textColor="#00E5FF"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.08"
+                    android:text="STARK OS // MARK 85 HUD"
+                    android:textColor="#5CE1E6"
+                    android:textSize="10sp" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvModeBadge"
@@ -43,54 +57,87 @@
                 android:background="@drawable/bg_button_cyan"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
-                android:text="READY"
-                android:textColor="@color/status_ok"
-                android:textSize="11sp"
+                android:text="ONLINE"
+                android:textColor="#00FFAA"
+                android:textSize="10sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Arc Reactor HUD -->
+        <!-- ARC REACTOR CORE -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="12dp"
             android:background="@drawable/bg_card"
             android:gravity="center"
             android:orientation="vertical"
-            android:padding="26dp">
+            android:padding="22dp">
 
             <FrameLayout
                 android:id="@+id/btnArcMic"
-                android:layout_width="126dp"
-                android:layout_height="126dp"
+                android:layout_width="118dp"
+                android:layout_height="118dp"
                 android:background="@drawable/bg_orb_ring"
                 android:clickable="true"
                 android:focusable="true">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                <ImageView
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
                     android:layout_gravity="center"
-                    android:text="🎙"
-                    android:textSize="36sp" />
+                    android:src="@mipmap/ic_launcher" />
             </FrameLayout>
 
             <TextView
                 android:id="@+id/tvStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="12dp"
                 android:gravity="center"
-                android:text="Tap Arc Core to speak a command"
-                android:textColor="@color/text_muted"
-                android:textSize="13sp" />
+                android:letterSpacing="0.04"
+                android:text="TAP ARC CORE OR SAY &quot;JARVIS&quot;"
+                android:textColor="#90E0EF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <!-- Quick Launch / Stop Floating Logo -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnStartBubble"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_button_cyan"
+                    android:text="ACTIVATE HUD"
+                    android:textColor="#00E5FF"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnStopBubble"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card"
+                    android:text="STANDBY"
+                    android:textColor="#FF6B6B"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- Permissions & Full Access Card -->
+        <!-- CUSTOM COMMAND BUILDER (NO GITHUB REBUILD NEEDED) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="12dp"
             android:background="@drawable/bg_card"
             android:orientation="vertical"
             android:padding="14dp">
@@ -98,100 +145,195 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:letterSpacing="0.1"
+                android:letterSpacing="0.12"
+                android:text="COMMAND PROTOCOL BUILDER"
+                android:textColor="#00E5FF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Add custom voice triggers for any app directly inside JARVIS"
+                android:textColor="#7EA8BE"
+                android:textSize="11sp" />
+
+            <EditText
+                android:id="@+id/etCommandTrigger"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_button_cyan"
+                android:hint="Voice command (e.g. open insta / reel badlo)"
+                android:paddingHorizontal="12dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#5B8FA3"
+                android:textSize="13sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="SELECT TARGET APP"
+                android:textColor="#90E0EF"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spAppList"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_button_cyan"
+                android:paddingHorizontal="8dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="SELECT ACTION (SHU WORK THASHE)"
+                android:textColor="#90E0EF"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spActionList"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_button_cyan"
+                android:paddingHorizontal="8dp" />
+
+            <Button
+                android:id="@+id/btnAddCommand"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_button_cyan"
+                android:text="+ SAVE PROTOCOL TO JARVIS"
+                android:textColor="#00FFAA"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- ACTIVE PROTOCOLS LIST -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.12"
+                android:text="ACTIVE APP &amp; COMMAND MATRIX"
+                android:textColor="#00E5FF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/llCommandList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <!-- AI BRAIN KEY -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.12"
+                android:text="NEURAL CORE // GEMINI API KEY"
+                android:textColor="#00E5FF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etApiKey"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_button_cyan"
+                android:hint="Paste Gemini API key"
+                android:inputType="textPassword"
+                android:paddingHorizontal="12dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#5B8FA3"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnSaveKey"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_button_cyan"
+                android:text="LOCK API KEY"
+                android:textColor="#00E5FF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- SYSTEM PERMISSIONS -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="20dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.12"
                 android:text="SYSTEM PERMISSIONS"
-                android:textColor="@color/cyan_glow"
+                android:textColor="#00E5FF"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
             <Button
                 android:id="@+id/btnMicPerm"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="10dp"
+                android:layout_height="42dp"
+                android:layout_marginTop="8dp"
                 android:background="@drawable/bg_button_cyan"
-                android:text="1. Allow Microphone"
+                android:text="1. Microphone Access"
                 android:textAllCaps="false"
-                android:textColor="@color/cyan_glow" />
+                android:textColor="#90E0EF" />
 
             <Button
                 android:id="@+id/btnOverlayPerm"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="42dp"
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_button_cyan"
-                android:text="2. Allow Display Over Other Apps"
+                android:text="2. Floating Logo Overlay"
                 android:textAllCaps="false"
-                android:textColor="@color/cyan_glow" />
+                android:textColor="#90E0EF" />
 
             <Button
                 android:id="@+id/btnAccessibilityPerm"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="42dp"
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_button_cyan"
-                android:text="3. Enable Accessibility (Reel Scroll)"
+                android:text="3. Accessibility (Reel Scroll)"
                 android:textAllCaps="false"
-                android:textColor="@color/cyan_glow" />
-        </LinearLayout>
-
-        <!-- Floating Sticky Bubble Controls -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnStartBubble"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_button_cyan"
-                android:text="Start Floating Bubble"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnStopBubble"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_card"
-                android:text="Stop Bubble"
-                android:textAllCaps="false"
-                android:textColor="@color/text_muted" />
-        </LinearLayout>
-
-        <!-- Supported Commands Card -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="14dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.1"
-                android:text="VOICE COMMANDS"
-                android:textColor="@color/cyan_glow"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:lineSpacingExtra="4dp"
-                android:text="• &quot;next reel&quot; / &quot;scroll up&quot; — Swipes up automatically\n• &quot;previous reel&quot; / &quot;scroll down&quot; — Swipes down\n• &quot;open whatsapp&quot; / &quot;open youtube&quot; / &quot;open instagram&quot;\n• &quot;youtube [topic]&quot; — Searches video on YouTube\n• &quot;google [topic]&quot; — Searches on Google\n• &quot;time&quot; / &quot;date&quot; — Speaks current time/date"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp" />
+                android:textColor="#90E0EF" />
         </LinearLayout>
 
     </LinearLayout>
